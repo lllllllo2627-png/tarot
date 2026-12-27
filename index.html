@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>성도 카드 메뉴</title>
+<title>두 사람의 운명 타로</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Noto+Serif+KR:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -54,9 +54,9 @@ body{background:var(--paper);color:var(--ink);font-family:var(--body);overflow:h
 </style>
 <header class="hud head">
   <p class="over">ANNO MMXXVI · LIBER I</p>
-  <h1>TABULA STELLARUM</h1>
+  <h1>FATA DUORUM</h1>
   <p class="orn"><span>✦</span></p>
-  <p class="mode" id="mode">pars adversa · dies</p>
+  <p class="mode" id="mode">interroga chartas</p>
 </header>
 
 <style>
@@ -79,7 +79,6 @@ body{background:var(--paper);color:var(--ink);font-family:var(--body);overflow:h
   <p class="date"><span id="date"></span><br><em id="weekday"></em></p>
   <p class="coord">ASC. RECTA · XVIII H XXXVI M<br>DECLINATIO · +XXXVIII° XLVII′<br>α LYRAE · VEGA</p>
 </aside>
-<p class="hud side" id="side">PARS ADVERSA</p>
 <aside class="hud tr">
   <p class="lab">DIES NUMERO</p>
   <p class="count" id="days"></p>
@@ -187,6 +186,11 @@ body[data-read] .port{display:none}
 .photo img{width:100%;height:100%;object-fit:cover;display:block}
 .photo .ini{font-weight:600;font-size:34px;color:white;text-shadow:0 2px 10px var(--cd)}
 .photo input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.ill{position:relative;height:150px;border:1px dashed var(--line);border-radius:14px;overflow:hidden;display:grid;place-items:center;background:rgba(255,255,255,.6)}
+.ill.has{border-style:solid}.ill img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}.ill.has .illT{visibility:hidden}
+.ill input,.illBtn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;font-size:0}
+.ill:focus-within,.illBtn:focus-within{outline:2px solid var(--ink-d);outline-offset:2px}
+.illBtn{position:relative;overflow:hidden;display:inline-block}
 .photo:focus-within{outline:2px solid var(--ink);outline-offset:2px}
 .pcol{display:flex;flex-direction:column;gap:6px}
 .fields{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -239,7 +243,10 @@ body[data-read] .port{display:none}
       </div>
     </div>
     <label class="f"><span>두 사람의 서사 (어떻게 만났는지, 지금 관계, 겪은 사건, 세계관 등)</span><textarea id="story" maxlength="2000" style="min-height:110px" placeholder="예: 적국의 기사와 포로로 처음 만났다. 지금은 같은 편이지만 서로를 완전히 믿지는 못한다."></textarea></label>
-    <p class="hint">사진 칸을 누르면 사진을 고를 수 있어요. 테마색을 바꾸면 뒤의 화면이 바로 그 색으로 물들어요. 사진과 입력한 내용은 이 기기의 브라우저에만 저장되고, AI 해석에는 프로필과 서사 글만 전달돼요.</p>
+    <div class="f"><span>일러스트 (선택) — 저장한 동영상·움짤의 결과 화면에 함께 들어가요</span>
+      <div class="ill" id="illBox"><span class="illT">눌러서 일러스트 고르기</span><input type="file" id="ill0" accept="image/*" aria-label="일러스트 고르기"></div>
+      <button type="button" class="mini" id="illDel" style="align-self:flex-start" hidden>일러스트 지우기</button></div>
+    <p class="hint">사진 칸을 누르면 사진을 고를 수 있어요. 테마색을 바꾸면 뒤의 화면이 바로 그 색으로 물들어요. 사진, 일러스트와 입력한 내용은 이 기기의 브라우저에만 저장되고, AI 해석에는 프로필과 서사 글만 전달돼요.</p>
     <div class="brow"><button type="button" class="go" id="closeP">완료</button><button type="button" class="ghost" id="resetColors">처음 색으로</button></div>
   </div>
 </div>
@@ -262,7 +269,7 @@ body[data-read] .port{display:none}
       <div class="brow"><button type="button" class="go" id="aiBtn">AI 해석 받기</button><button type="button" class="ghost" id="copyBtn">해석 복사</button><button type="button" class="ghost" id="againS">다시 뽑기</button><button type="button" class="ghost" id="doneS">닫기</button></div>
       <div class="aiOut" id="aiOut" aria-live="polite"></div>
       <div id="songBox" hidden><h2 style="margin:4px 0 8px">어울리는 노래 <small>CARMINA</small></h2><div id="songs" style="display:flex;flex-direction:column;gap:8px"></div><p class="hint" id="songNote" style="margin-top:6px"></p></div>
-      <div class="brow"><button type="button" class="ghost" id="recVid" disabled>동영상으로 저장</button><button type="button" class="ghost" id="recGif" disabled>움짤로 저장</button></div>
+      <div class="brow"><button type="button" class="ghost" id="recVid" disabled>동영상으로 저장</button><button type="button" class="ghost" id="recGif" disabled>움짤로 저장</button><label class="ghost illBtn"><span id="illBtnT">일러스트 넣기</span><input type="file" id="ill1" accept="image/*"></label></div>
       <p class="hint" id="recNote" aria-live="polite"></p>
     </div>
   </div>
@@ -280,15 +287,15 @@ catch(e){ $('fail').style.display='grid'; canvas.style.display='none'; return; }
 
 /* ---------- 내용: 카드 아홉 장 (예시 메뉴) ---------- */
 const CARDS=[
-  {n:'I',    la:'MAGUS',         rm:'OFFICINA',    d:'ubi opera fiunt'},
-  {n:'II',   la:'PAPISSA',       rm:'BIBLIOTHECA', d:'libri et scripta'},
-  {n:'IX',   la:'EREMITA',       rm:'DIARIUM',     d:'quae cotidie scribuntur'},
-  {n:'X',    la:'ROTA FORTUNAE', rm:'LUSORIUM',    d:'ludi et machinulae'},
-  {n:'XVII', la:'STELLA',        rm:'PINACOTHECA', d:'tabulae pictae'},
-  {n:'XVIII',la:'LUNA',          rm:'SOMNIA',      d:'quae nox ostendit'},
-  {n:'XIX',  la:'SOL',           rm:'COLLOQUIA',   d:'sermones leves'},
-  {n:'XX',   la:'IUDICIUM',      rm:'HOSPITES',    d:'qui venerunt, hic scribunt'},
-  {n:'XXI',  la:'MUNDUS',        rm:'ORBIS',       d:'terrae et personae fabulae'}
+  {n:'I',    la:'MAGUS',         rm:'마법사',            d:'voluntas et ars'},
+  {n:'II',   la:'PAPISSA',       rm:'여사제',            d:'arcana et silentium'},
+  {n:'IX',   la:'EREMITA',       rm:'은둔자',            d:'solitudo et lumen'},
+  {n:'X',    la:'ROTA FORTUNAE', rm:'운명의 수레바퀴',   d:'casus et vices'},
+  {n:'XVII', la:'STELLA',        rm:'별',                d:'spes et salus'},
+  {n:'XVIII',la:'LUNA',          rm:'달',                d:'umbrae et somnia'},
+  {n:'XIX',  la:'SOL',           rm:'태양',              d:'gaudium et lux'},
+  {n:'XX',   la:'IUDICIUM',      rm:'심판',              d:'vox et iudicium'},
+  {n:'XXI',  la:'MUNDUS',        rm:'세계',              d:'finis et perfectio'}
 ];
 /* 철학자의 문장. 원전과 대조한 그대로이며(문장 중간에서 따온 것은 …로 표시), 출전의 권·절을 함께 적는다 */
 const QUOTES=[
@@ -868,8 +875,7 @@ function flip(){
   if(anim)return;
   from=m;to=m<.5?1:0;ap=0;anim=true;
   const night=to===1;document.body.dataset.mode=night?'night':'day';
-  $('mode').textContent=night?'pars aversa · nox':'pars adversa · dies';
-  $('side').textContent=night?'PARS AVERSA':'PARS ADVERSA';
+  $('mode').textContent=night?'chartae locutae sunt':'interroga chartas';
   $('flipTo').textContent=night?'ad diem':'ad noctem';
   $('clockLab').textContent=night?'TEMPUS STAT':'TEMPUS FLUIT';
   frozen=night?new Date():null;lastClock='';
@@ -1044,7 +1050,7 @@ const SPREADS=[
   {id:'hearts',label:'세 장 · 두 마음',pos:n=>[n[0]+'의 마음','둘 사이의 흐름',n[1]+'의 마음']},
   {id:'time',label:'세 장 · 흐름',pos:()=>['지나온 일','지금','다가올 일']}
 ];
-let P={chars:JSON.parse(JSON.stringify(EXAMPLE)),spread:'hearts',question:'',story:''};
+let P={chars:JSON.parse(JSON.stringify(EXAMPLE)),spread:'hearts',question:'',story:'',illust:''};
 const RD={on:false,st:'',n:3,picks:[],deck:[],ai:'',sh:1,flash:0,songs:[]};
 /* ▼▼▼ 여기에 Cloudflare Worker 주소를 넣으세요. 예: 'https://tabula.내이름.workers.dev'  (비워 두면 AI 해석과 노래 추천 버튼이 숨겨져요) ▼▼▼ */
 const API_ENDPOINT='https://little-frog-1476.lllllllo2627.workers.dev';
@@ -1099,11 +1105,12 @@ function drawBack(){   // 카드 뒷면: 두 테마색 그라데이션 위에 �
 }
 
 /* ---- 두 사람 ---- */
-function saveP(){const d={chars:P.chars,spread:P.spread,question:P.question,story:P.story};
-  try{localStorage.setItem(PKEY,JSON.stringify(d));}catch(e){try{localStorage.setItem(PKEY,JSON.stringify({...d,chars:P.chars.map(c=>({...c,photo:''}))}));}catch(_){}}}
+function saveP(){const d={chars:P.chars,spread:P.spread,question:P.question,story:P.story,illust:P.illust};
+  /* 저장 공간이 모자라면 일러스트, 그다음 사진 순서로 빼고 저장한다 */
+  for(const t of [d,{...d,illust:''},{...d,illust:'',chars:P.chars.map(c=>({...c,photo:''}))}]){try{localStorage.setItem(PKEY,JSON.stringify(t));return;}catch(e){}}}
 function loadP(){try{const d=JSON.parse(localStorage.getItem(PKEY)||'null');if(d&&Array.isArray(d.chars)&&d.chars.length===2){
   P.chars=d.chars.map((c,i)=>({name:String(c.name||'').slice(0,30),bio:String(c.bio||'').slice(0,600),color:/^#[0-9a-f]{6}$/i.test(c.color)?c.color:EXAMPLE[i].color,photo:typeof c.photo==='string'&&c.photo.startsWith('data:image/')?c.photo:''}));
-  if(SPREADS.some(s=>s.id===d.spread))P.spread=d.spread;P.question=String(d.question||'').slice(0,120);P.story=String(d.story||'').slice(0,2000);}}catch(e){}}
+  if(SPREADS.some(s=>s.id===d.spread))P.spread=d.spread;P.question=String(d.question||'').slice(0,120);P.story=String(d.story||'').slice(0,2000);P.illust=typeof d.illust==='string'&&d.illust.startsWith('data:image/')?d.illust:'';}}catch(e){}}
 const isExample=()=>P.chars.every((c,i)=>c.name===EXAMPLE[i].name&&c.bio===EXAMPLE[i].bio);
 const names=()=>P.chars.map((c,i)=>c.name.trim()||(i?'두 번째 사람':'첫 번째 사람'));
 function setPhoto(box,photo,ini,txt){let img=box.querySelector('img');
@@ -1127,7 +1134,18 @@ for(let i=0;i<2;i++){
     b.addEventListener('click',()=>{P.chars[i].color=hex;$('color'+i).value=hex;applyTheme();saveP();});$('sw'+i).appendChild(b);});
   $('port'+i).addEventListener('click',()=>openP());
 }
-function fillPeople(){for(let i=0;i<2;i++){const c=P.chars[i];$('name'+i).value=c.name;$('bio'+i).value=c.bio;$('color'+i).value=c.color;paintPerson(i);}$('question').value=P.question;$('story').value=P.story;}
+function paintIll(){const box=$('illBox');let im=box.querySelector('img');
+  if(P.illust){if(!im){im=document.createElement('img');im.alt='';box.insertBefore(im,box.firstChild);}im.src=P.illust;}else if(im)im.remove();
+  box.classList.toggle('has',!!P.illust);$('illDel').hidden=!P.illust;$('illBtnT').textContent=P.illust?'일러스트 바꾸기':'일러스트 넣기';}
+function readIll(file){if(!file)return;const url=URL.createObjectURL(file),im=new Image();
+  const bad=()=>{URL.revokeObjectURL(url);$('recNote').textContent='이 그림 파일은 열 수 없어요. PNG나 JPG로 넣어 주세요.';$('illBox').querySelector('.illT').textContent='이 파일은 열 수 없어요. PNG나 JPG로 넣어 주세요.';};
+  im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));
+    const x=cv.getContext('2d');x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);P.illust=cv.toDataURL('image/jpeg',.88);URL.revokeObjectURL(url);
+    REC.gif=null;paintIll();saveP();if(RD.st==='done'&&!REC.busy){recUi();$('recNote').textContent=REC.vid?'움짤에는 들어가요. 동영상은 이미 만들어져서, 넣으려면 「다시 뽑기」가 필요해요.':'일러스트를 넣었어요. 저장하면 결과 정리 화면에 함께 나와요.';}};
+  im.onerror=bad;im.src=url;}
+for(const id of ['ill0','ill1'])$(id).addEventListener('change',e=>{readIll(e.target.files[0]);e.target.value='';});
+$('illDel').addEventListener('click',()=>{P.illust='';REC.gif=null;paintIll();saveP();});
+function fillPeople(){paintIll();for(let i=0;i<2;i++){const c=P.chars[i];$('name'+i).value=c.name;$('bio'+i).value=c.bio;$('color'+i).value=c.color;paintPerson(i);}$('question').value=P.question;$('story').value=P.story;}
 function openP(){if(RD.on)return;$('sheetP').classList.add('on');$('name0').focus();}
 $('openP').addEventListener('click',openP);
 $('closeP').addEventListener('click',()=>{$('sheetP').classList.remove('on');$('openP').focus();});
@@ -1245,21 +1263,47 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){if($('sheetP').classList.con
 /* ================= 결과를 동영상·움짤로 저장 ================= */
 /* 「카드 섞기」를 누른 첫 화면부터 섞기, 뽑기, 결과까지 자동으로 담아 둔다. 고르느라 멈춰 있는 동안은 녹화를 쉬어서 영상이 늘어지지 않는다 */
 const REC={on:false,ready:false,cv:null,cx:null,cap:null,t0:0,lastAct:0,doneAt:0,mr:null,chunks:[],type:'',paused:false,vid:null,gif:null,frames:[],gcv:null,gcx:null,nextG:0,busy:false};
+const readyImg=box=>{const im=$(box).querySelector('img');return im&&im.complete&&im.naturalWidth?im:null;};
+const hasPhotos=()=>!!(readyImg('photoBox0')||readyImg('photoBox1'));
+function drawPortrait(x,i,px,py,w,h){   // 초상 한 장: 위가 둥근 창 모양. 사진이 없는 사람은 이름 첫 글자
+  const path=()=>{const r=w/2,q=w*.1;x.beginPath();x.moveTo(px,py+r);x.arc(px+r,py+r,r,Math.PI,0);x.lineTo(px+w,py+h-q);x.quadraticCurveTo(px+w,py+h,px+w-q,py+h);x.lineTo(px+q,py+h);x.quadraticCurveTo(px,py+h,px,py+h-q);x.closePath();};
+  const im=readyImg('photoBox'+i),deep=i?THX.bD:THX.aD;x.save();path();x.clip();
+  const g=x.createLinearGradient(px,py,px+w,py+h);g.addColorStop(0,'#fff');g.addColorStop(1,P.chars[i].color);x.fillStyle=g;x.fillRect(px,py,w,h);
+  if(im){const k=Math.max(w/im.naturalWidth,h/im.naturalHeight),iw=im.naturalWidth*k,ih=im.naturalHeight*k;x.imageSmoothingQuality='high';x.drawImage(im,px+(w-iw)/2,py+(h-ih)/2,iw,ih);}
+  else{x.fillStyle=deep;x.font='600 '+Math.round(w*.4)+'px "Noto Serif KR",serif';x.textAlign='center';x.textBaseline='middle';x.fillText(names()[i].slice(0,1),px+w/2,py+h/2);}
+  x.restore();x.save();path();x.strokeStyle=deep;x.lineWidth=Math.max(1,w*.022);x.stroke();x.restore();
+}
+function recIllCanvas(){   // 일러스트 장면: 같은 그림을 흐리게 깔고, 가운데에 잘리지 않게 크게
+  const im=readyImg('illBox');if(!P.illust||!im)return null;
+  const W=REC.cv.width,H=REC.cv.height,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),iw=im.naturalWidth,ih=im.naturalHeight;
+  const sm=document.createElement('canvas');sm.width=28;sm.height=Math.max(2,Math.round(28*H/W));const y=sm.getContext('2d'),kc=Math.max(sm.width/iw,sm.height/ih);y.drawImage(im,(sm.width-iw*kc)/2,(sm.height-ih*kc)/2,iw*kc,ih*kc);
+  x.imageSmoothingQuality='high';x.drawImage(sm,0,0,W,H);x.fillStyle='rgba(255,255,255,.28)';x.fillRect(0,0,W,H);
+  const fs=Math.round(Math.min(W,H)*.04),m=Math.round(Math.min(W,H)*.05),k=Math.min((W-m*2)/iw,(H-m*2-fs*2)/ih),w=iw*k,h=ih*k,px=(W-w)/2,py=(H-fs*2-h)/2;
+  x.save();x.shadowColor='rgba(30,15,50,.35)';x.shadowBlur=m*.8;x.fillStyle='#fff';x.fillRect(px-3,py-3,w+6,h+6);x.restore();x.drawImage(im,px,py,w,h);
+  x.font='600 '+fs+'px "Noto Serif KR","Cormorant Garamond",serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=fs*.28;x.strokeStyle='rgba(255,255,255,.85)';
+  const t=names().join(' × '),ty=py+h+fs*1.25;x.strokeText(t,W/2,ty,W*.9);x.fillStyle=THX.ink;x.fillText(t,W/2,ty,W*.9);return c;
+}
 function recCaption(W,H){   // 결과가 나온 뒤 아래에 얹는 자막 판: 두 사람 이름, 질문, 자리별 카드
   const B=Math.min(W,H*.62),pad=Math.round(B*.04),fs=Math.round(B*.036),lh=Math.round(fs*1.55),n=names(),p=positions();
   const lines=[{t:n[0]+' × '+n[1],b:true}];if(P.question.trim())lines.push({t:'“'+P.question.trim()+'”'});
   RD.picks.forEach((k,i)=>lines.push({t:p[i]+' — '+DECK[k.id][0]+' '+DECK[k.id][2]+(k.rev?' (역방향)':' (정방향)')}));
   const c=document.createElement('canvas');c.width=Math.round(B-pad*2);c.height=Math.round(pad*1.4+lines.length*lh);const x=c.getContext('2d');
+  /* 글자가 눌리지 않게: 판을 넓힐 수 있으면 넓히고, 아니면 남는 자리에 맞춰 사진을 줄인다 */
+  const LF=l=>(l.b?'600 ':'')+(l.b?Math.round(fs*1.12):fs)+'px "Noto Serif KR","Cormorant Garamond",serif';
+  let ph=0,pw=0,rv=0;if(hasPhotos()){let tw=0;for(const l of lines){x.font=LF(l);tw=Math.max(tw,x.measureText(l.t).width);}
+    pw=Math.min(c.height-pad*1.2,fs*6)*.78;const need=Math.ceil(tw+pad*2.6+pw*2);if(need>c.width)c.width=Math.min(need,W-pad*2);
+    pw=Math.max(fs*2.4,Math.min(pw,(c.width-pad*2.6-tw)/2));ph=pw/.78;rv=pw*2+pad*.9;}
   x.fillStyle='rgba(255,255,255,.84)';rr(x,0,0,c.width,c.height,Math.round(B*.03));x.fill();
   x.fillStyle=THX.ink;x.textBaseline='middle';
-  lines.forEach((l,i)=>{x.font=(l.b?'600 ':'')+(l.b?Math.round(fs*1.12):fs)+'px "Noto Serif KR","Cormorant Garamond",serif';x.fillText(l.t,pad*.8,pad*.7+lh*(i+.5),c.width-pad*1.6);});
+  lines.forEach((l,i)=>{x.font=(l.b?'600 ':'')+(l.b?Math.round(fs*1.12):fs)+'px "Noto Serif KR","Cormorant Garamond",serif';x.fillText(l.t,pad*.8,pad*.7+lh*(i+.5),c.width-pad*1.6-rv);});
+  if(rv){drawPortrait(x,0,c.width-pad*.8-pw*2-pad*.4,(c.height-ph)/2,pw,ph);drawPortrait(x,1,c.width-pad*.8-pw,(c.height-ph)/2,pw,ph);}
   return {c,pad};
 }
 function recUi(){
   const v=$('recVid'),g=$('recGif'),note=$('recNote');v.hidden=!REC.type;
   v.disabled=g.disabled=!REC.ready||REC.busy;
   if(REC.busy)return;
-  note.textContent=REC.on?'섞기부터 결과까지 담고 있어요… 잠시만 기다려 주세요.':REC.ready?(REC.vid&&RD.songs.length&&!REC.vidSongs?'동영상은 노래 추천이 나오기 전에 만들어져서 노래가 빠져 있어요. 움짤에는 들어가요.':'카드 섞기부터 결과까지 담아 두었어요. 저장하면 끝에 결과 정리(카드, 종합 풀이, 노래)가 붙어요. 노래까지 넣으려면 해석을 받은 뒤 저장하세요.'):'이번 결과는 담지 못했어요. 「다시 뽑기」를 누르면 처음부터 다시 담아요.';
+  note.textContent=REC.on?'섞기부터 결과까지 담고 있어요… 잠시만 기다려 주세요.':REC.ready?(REC.vid&&RD.songs.length&&!REC.vidSongs?'동영상은 노래 추천이 나오기 전에 만들어져서 노래가 빠져 있어요. 움짤에는 들어가요.':'카드 섞기부터 결과까지 담아 두었어요. 저장하면 끝에 결과 정리 화면(일러스트, 사진, 카드, 종합 풀이, 노래)이 붙어요. 노래까지 넣으려면 해석을 받은 뒤 저장하세요.'):'이번 결과는 담지 못했어요. 「다시 뽑기」를 누르면 처음부터 다시 담아요.';
 }
 function recBegin(){
   recAbort();
@@ -1295,42 +1339,60 @@ function recFrame(){   // 매 프레임 3D 화면을 그린 직후에 불린다
 function recEndCanvas(){
   const W=REC.cv.width,H=REC.cv.height,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   x.drawImage(REC.bg,0,0);x.fillStyle='rgba(255,255,255,.3)';x.fillRect(0,0,W,H);
-  const n=names(),p=positions(),PW=Math.round(Math.min(W*.9,H*1.15)),ink=THX.ink;
+  const n=names(),p=positions(),ink=THX.ink,im=P.illust?readyImg('illBox'):null,land=W>H;
   const ai=RD.ai?RD.ai.split('\n').map(t=>t.trim()):[],si=ai.findIndex(t=>/^종합/.test(t)),sum=si>=0?ai.slice(si+1).filter(Boolean).join(' '):'';
   const FONT='"Noto Serif KR","Cormorant Garamond",serif';
   const wrap=(t,font,maxW,maxLines)=>{x.font=font;const out=[];let cur='';for(const ch of t){if(x.measureText(cur+ch).width>maxW&&cur){out.push(cur);cur=ch===' '?'':ch;if(out.length===maxLines)break;}else cur+=ch;}
     if(out.length<maxLines&&cur)out.push(cur);else if(out.length===maxLines&&cur)out[maxLines-1]=out[maxLines-1].slice(0,-1)+'…';return out;};
-  let fs=Math.round(Math.min(W,H*1.3)*.03),rows,total,pad;
-  for(;;){pad=Math.round(fs*1.5);const inW=PW-pad*2,f=fs+'px '+FONT,fb='600 '+fs+'px '+FONT;rows=[];
-    rows.push({t:n[0]+' × '+n[1],f:'600 '+Math.round(fs*1.5)+'px '+FONT,h:fs*2.3,c:1});
-    if(P.question.trim())wrap('“'+P.question.trim()+'”',f,inW,2).forEach(t=>rows.push({t,f,h:fs*1.6,c:1,o:.8}));
+  /* 일러스트는 결과 카드 안에 함께 들어간다: 가로 화면은 왼쪽에 그림, 오른쪽에 결과. 세로 화면은 위에 그림, 아래에 결과 */
+  let fs=Math.round(Math.min(W,H*1.3)*.03),rows,total,pad,TW,th,iw=0,ih=0;
+  for(;;){pad=Math.round(fs*1.5);
+    if(im){const mw=land?W*.42:W*.9-pad*2,mh=land?H*.82:H*.36,k=Math.min(mw/im.naturalWidth,mh/im.naturalHeight);iw=Math.round(im.naturalWidth*k);ih=Math.round(im.naturalHeight*k);}
+    TW=Math.round(im&&land?Math.min(W*.95-iw-pad*3,H*1.05):Math.min(W*.9,H*1.15)-pad*2);
+    const inW=TW,f=fs+'px '+FONT,fb='600 '+fs+'px '+FONT;rows=[];
+    /* 사진이 있으면: 자리가 넓을 때는 제목 양옆에, 좁을 때는 제목 위에 나란히 */
+    const pic=hasPhotos(),side=pic&&land&&!im,ph=fs*(side?6.4:im?6.5:9),pw=ph*.8,hw=side?inW-pw*2-fs*2:inW;
+    if(pic&&!side)rows.push({pics:1,w:pw,ph,gap2:fs*1.4,h:ph+fs*.6});
+    const hd=[{t:n[0]+' × '+n[1],f:'600 '+Math.round(fs*1.5)+'px '+FONT,h:fs*2.3,c:1,mw:hw}];
+    if(P.question.trim())wrap('“'+P.question.trim()+'”',f,hw,2).forEach(t=>hd.push({t,f,h:fs*1.6,c:1,o:.8}));
+    if(side){const hh=hd.reduce((a,r)=>a+r.h,0);rows.push({pics:2,w:pw,ph,h:Math.max(0,(ph-hh)/2)});rows.push(...hd);rows.push({sp:1,h:Math.max(0,(ph-hh)/2)});}else rows.push(...hd);
     rows.push({rule:1,h:fs*1.2});
     RD.picks.forEach((k,i)=>wrap(p[i]+' — '+DECK[k.id][0]+' '+DECK[k.id][2]+(k.rev?' (역방향)':' (정방향)'),fb,inW,2).forEach(t=>rows.push({t,f:fb,h:fs*1.65})));
-    if(sum){rows.push({t:'종합',f:'600 '+Math.round(fs*.8)+'px '+FONT,h:fs*2.1,o:.6,gap:1});wrap(sum,f,inW,6).forEach(t=>rows.push({t,f,h:fs*1.6}));}
+    if(sum){rows.push({t:'종합',f:'600 '+Math.round(fs*.8)+'px '+FONT,h:fs*2.1,o:.6,gap:1});wrap(sum,f,inW,im&&land?9:6).forEach(t=>rows.push({t,f,h:fs*1.6}));}
     if(RD.songs.length){rows.push({t:'어울리는 노래',f:'600 '+Math.round(fs*.8)+'px '+FONT,h:fs*2.1,o:.6,gap:1});
       RD.songs.forEach(o=>wrap('♪ '+o.title+' — '+o.artist,f,inW,2).forEach(t=>rows.push({t,f,h:fs*1.6})));}
-    total=rows.reduce((a,r)=>a+r.h,0)+pad*2;if(total<=H*.9||fs<=9)break;fs-=1;}
-  const px=Math.round((W-PW)/2),py=Math.round((H-total)/2);
-  x.save();x.shadowColor='rgba(40,20,60,.25)';x.shadowBlur=fs*2;x.fillStyle='rgba(255,255,255,.9)';rr(x,px,py,PW,total,fs*1.2);x.fill();x.restore();
-  let y=py+pad;x.textBaseline='middle';
-  for(const r of rows){if(r.rule){x.fillStyle=ink;x.globalAlpha=.3;x.fillRect(px+pad,y+r.h/2,PW-pad*2,1);x.globalAlpha=1;y+=r.h;continue;}
-    x.font=r.f;x.fillStyle=ink;x.globalAlpha=r.o||1;x.textAlign=r.c?'center':'left';x.fillText(r.t,r.c?W/2:px+pad,y+r.h/2+(r.gap?fs*.2:0));x.globalAlpha=1;y+=r.h;}
+    th=rows.reduce((a,r)=>a+r.h,0);total=Math.round(im&&land?Math.max(th,ih)+pad*2:th+pad*2+(im?ih+pad:0));
+    if(total<=H*.93||fs<=9)break;fs-=1;}
+  const CWd=im&&land?iw+TW+pad*3:TW+pad*2,cx0=Math.round((W-CWd)/2),py=Math.round((H-total)/2),tx=im&&land?cx0+pad*2+iw:cx0+pad,tc=tx+TW/2;
+  x.save();x.shadowColor='rgba(40,20,60,.25)';x.shadowBlur=fs*2;x.fillStyle='rgba(255,255,255,.9)';rr(x,cx0,py,CWd,total,fs*1.2);x.fill();x.restore();
+  if(im){const ix=land?cx0+pad:Math.round(cx0+(CWd-iw)/2),iy=land?Math.round(py+(total-ih)/2):py+pad;
+    x.save();rr(x,ix,iy,iw,ih,fs*.7);x.clip();x.imageSmoothingQuality='high';x.drawImage(im,ix,iy,iw,ih);x.restore();
+    x.save();rr(x,ix,iy,iw,ih,fs*.7);x.strokeStyle=ink;x.globalAlpha=.25;x.lineWidth=1;x.stroke();x.restore();}
+  let y=im&&land?py+pad+(total-pad*2-th)/2:py+pad+(im?ih+pad:0);x.textBaseline='middle';
+  for(const r of rows){
+    if(r.pics===1){drawPortrait(x,0,tc-r.gap2/2-r.w,y,r.w,r.ph);drawPortrait(x,1,tc+r.gap2/2,y,r.w,r.ph);y+=r.h;x.textBaseline='middle';continue;}
+    if(r.pics===2){drawPortrait(x,0,tx,y,r.w,r.ph);drawPortrait(x,1,tx+TW-r.w,y,r.w,r.ph);y+=r.h;x.textBaseline='middle';continue;}
+    if(r.sp){y+=r.h;continue;}
+    if(r.rule){x.fillStyle=ink;x.globalAlpha=.3;x.fillRect(tx,y+r.h/2,TW,1);x.globalAlpha=1;y+=r.h;continue;}
+    x.font=r.f;x.fillStyle=ink;x.globalAlpha=r.o||1;x.textAlign=r.c?'center':'left';x.fillText(r.t,r.c?tc:tx,y+r.h/2+(r.gap?fs*.2:0),r.mw||TW);x.globalAlpha=1;y+=r.h;}
   return c;
 }
-function recEndBlob(){const e=recEndCanvas();REC.gcx.drawImage(e,0,0,REC.gcv.width,REC.gcv.height);return new Promise(r=>REC.gcv.toBlob(r,'image/jpeg',.96));}
+function recEndBlob(e){REC.gcx.drawImage(e,0,0,REC.gcv.width,REC.gcv.height);return new Promise(r=>REC.gcv.toBlob(r,'image/jpeg',.96));}
 function recEndFrame(){   // 동영상 끝에 마무리 화면을 붙이는 동안 매 프레임 불린다
   const now=performance.now(),el=now-REC.endAt,x=REC.cx;
-  x.globalAlpha=1;x.drawImage(REC.bg,0,0);x.globalAlpha=Math.min(1,el/700);x.drawImage(REC.endCv,0,0);x.globalAlpha=1;
+  const W=REC.cv.width,H=REC.cv.height,IL=REC.illCv?3800:0;x.globalAlpha=1;x.drawImage(REC.bg,0,0);
+  if(REC.illCv&&el<IL+700){const k=1+.03*Math.min(1,el/(IL+700));x.globalAlpha=Math.min(1,el/700);x.drawImage(REC.illCv,(W-W*k)/2,(H-H*k)/2,W*k,H*k);}
+  if(el>=IL){x.globalAlpha=Math.min(1,(el-IL)/700);x.drawImage(REC.endCv,0,0);}x.globalAlpha=1;
   x.fillStyle='rgba(255,255,255,'+(.002+(Math.floor(el/33)%2)*.002)+')';x.fillRect(0,0,2,2);   // 화면이 멈춰 있어도 녹화 프레임이 계속 나오게
-  if(el>5500){REC.ending=false;try{REC.mr.stop();}catch(e){REC.endDone&&REC.endDone();}}
+  if(el>IL+6500){REC.ending=false;try{REC.mr.stop();}catch(e){REC.endDone&&REC.endDone();}}
 }
 function recFinishVid(){return new Promise(res=>{
-  REC.endCv=recEndCanvas();REC.endDone=res;REC.mr.onstop=()=>{REC.vid=new Blob(REC.chunks,{type:REC.type.split(';')[0]});res();};
+  REC.endCv=recEndCanvas();REC.illCv=null;REC.endDone=res;REC.mr.onstop=()=>{REC.vid=new Blob(REC.chunks,{type:REC.type.split(';')[0]});res();};
   REC.endAt=performance.now();REC.ending=true;try{REC.mr.resume();}catch(e){REC.ending=false;res();}});}
 const recName=ext=>'tarot-'+(names().join('-').replace(/[^0-9A-Za-z가-힣-]+/g,'')||'reading')+'.'+ext;
 async function recSaveVid(){
   if(!REC.ready||REC.busy||!REC.mr)return;
-  if(!REC.vid){REC.busy=true;recUi();$('recNote').textContent='결과 정리 화면을 붙이고 있어요… 6초쯤 걸려요.';await recFinishVid();REC.busy=false;recUi();
+  if(!REC.vid){REC.busy=true;recUi();$('recNote').textContent='결과 정리 화면을 붙이고 있어요… 7초쯤 걸려요.';await recFinishVid();REC.busy=false;recUi();
     if(!REC.vid||!REC.vid.size){$('recNote').textContent='동영상을 만들지 못했어요. 「다시 뽑기」 뒤에 다시 시도해 주세요.';return;}
     REC.vidSongs=RD.songs.length;
     $('recNote').textContent='동영상을 만들었어요 ('+(REC.vid.size/1048576).toFixed(1)+'MB). 저장 창이 안 뜨면 「동영상으로 저장」을 한 번 더 눌러 주세요.';}
@@ -1338,7 +1400,7 @@ async function recSaveVid(){
 }
 async function recSaveGif(){
   if(!REC.ready||REC.busy||!REC.frames.some(Boolean))return;
-  if(!REC.gif){REC.busy=true;recUi();try{REC.gif=await gifEncode(REC.frames.concat([await recEndBlob()]),REC.gcv.width,REC.gcv.height,20);}catch(e){REC.gif=null;}REC.busy=false;recUi();
+  if(!REC.gif){REC.busy=true;recUi();try{REC.gif=await gifEncode(REC.frames.concat([await recEndBlob(recEndCanvas())]),REC.gcv.width,REC.gcv.height,20,0);}catch(e){REC.gif=null;}REC.busy=false;recUi();
     if(!REC.gif){$('recNote').textContent='움짤을 만들지 못했어요. 다시 눌러 주세요.';return;}
     $('recNote').textContent='움짤을 만들었어요 ('+(REC.gif.size/1048576).toFixed(1)+'MB). 저장 창이 안 뜨면 「움짤로 저장」을 한 번 더 눌러 주세요.';}
   await saveBlob(REC.gif,recName('gif'));
@@ -1358,7 +1420,7 @@ async function saveBlob(blob,name){
 $('recVid').addEventListener('click',recSaveVid);$('recGif').addEventListener('click',recSaveGif);
 
 /* GIF 만들기: 프레임에서 뽑은 256색 팔레트(중앙값 자르기)로 칠하고 LZW로 눌러 담는다. 화면이 멈추지 않게 프레임마다 쉬어 간다 */
-async function gifEncode(blobs,w,h,delayCs){
+async function gifEncode(blobs,w,h,delayCs,illCs){
   const frames=blobs.filter(Boolean),cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d',{willReadFrequently:true});
   const out=[];const str=t=>{for(const ch of t)out.push(ch.charCodeAt(0));},u16=v=>{out.push(v&255,v>>8&255);};
   str('GIF89a');u16(w);u16(h);out.push(0x70,0,0);                       // 공통 팔레트 없음: 프레임마다 자기 256색을 쓴다
@@ -1382,7 +1444,7 @@ async function gifEncode(blobs,w,h,delayCs){
       const k=(r>>2)<<12|(g>>2)<<6|(b>>2);let v=cache[k];
       if(v<0){let bd=1e9;for(let q=0;q<np;q++){const dr=pal[q*3]-r,dg=pal[q*3+1]-g,db=pal[q*3+2]-b,dd=dr*dr+dg*dg+db*db;if(dd<bd){bd=dd;v=q;}}cache[k]=v;}
       idx[j]=v;}
-    out.push(0x21,0xF9,4,0);u16(f===frames.length-1?600:delayCs);out.push(0,0,0x2C);u16(0);u16(0);u16(w);u16(h);out.push(0x87);for(let i=0;i<768;i++)out.push(pal[i]);
+    out.push(0x21,0xF9,4,0);u16(f===frames.length-1?600:illCs&&f===frames.length-2?illCs:delayCs);out.push(0,0,0x2C);u16(0);u16(0);u16(w);u16(h);out.push(0x87);for(let i=0;i<768;i++)out.push(pal[i]);
     /* LZW */
     const MIN=8,CLR=256,EOI=257;let size=MIN+1,next=EOI+1,dict=new Map(),cur=0,bits=0;const buf=[];
     const emit=c=>{cur|=c<<bits;bits+=size;while(bits>=8){buf.push(cur&255);cur>>>=8;bits-=8;}};
