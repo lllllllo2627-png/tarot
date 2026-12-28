@@ -1060,7 +1060,7 @@ function frame(){
       const pa=Math.min(1,c.r/.38),a=1-Math.pow(1-pa,3),pb=Math.max(0,(c.r-.22)/.78),b=pb*pb*(3-2*pb);
       v2.set((c.ls-(RD.n-1)/2)*sp,vh*RD.lift+Math.sin(Math.PI*b)*.18,-dist+Math.sin(Math.PI*b)*.5).applyMatrix4(camera.matrixWorld);
       c.g.position.x+=Math.sin(th)*.55*a;c.g.position.y+=Math.cos(th)*.55*a*(1-2*m);c.g.position.z+=.35*a;
-      if(c.slot>=0&&c.r>=1){const was=c.sw;c.fl=Math.min(1,c.fl+dt/.8);if(c.fl>=.5&&!c.sw&&c.face){c.sw=true;c.f.material.uniforms.map.value=c.b.material.uniforms.map.value=c.face;liveBeat('O'+(c.slot+1));}}
+      if(c.slot>=0&&c.r>=1&&(c.fl>0||flipOK(c.slot+1))){const was=c.sw;c.fl=Math.min(1,c.fl+dt/.8);if(c.fl>=.5&&!c.sw&&c.face){c.sw=true;c.f.material.uniforms.map.value=c.b.material.uniforms.map.value=c.face;liveBeat('O'+(c.slot+1));}}
       eul.set(0,c.fl<.5?c.fl*Math.PI:(c.fl-1)*Math.PI,c.sw&&c.rev?Math.PI:0);q3.copy(camera.quaternion).multiply(q2.setFromEuler(eul));
       c.g.position.lerp(v2,b);c.g.quaternion.slerp(q3,b);c.g.scale.setScalar(lerp(c.g.scale.x*(1+.06*a),sp*.9,b)*(1+.07*Math.sin(Math.PI*c.fl)));
       c.u.uK.value=Math.max(c.u.uK.value,a*(1-b)*2.4+Math.sin(Math.PI*c.fl)*2.2);
@@ -1397,15 +1397,20 @@ function paintLive(){const el=$('live');el.textContent='';const show=RD.on&&RD.s
 const LIVE={q:[],until:0,timer:0,fast:false,tap:0};
 const livePaced=()=>true;          // 지문만 나올 때도 읽을 시간을 준다
 const liveBusy=()=>!LIVE.fast&&(LIVE.q.length>0||performance.now()<LIVE.until);
-function liveDur(key){const b=beatOf(key),n=b.nar.length+b.lines.reduce((a,o)=>a+o.text.length+o.name.length+2,0);return REP.cancel?250:LIVE.fast?900:Math.min(6500,Math.max(2000,1100+n*55));}
-function liveBeat(key){if(!RD.on||RD.beat===key||RD.log.includes(key)||LIVE.q.includes(key))return;LIVE.q.push(key);livePump();}
+function liveDur(key){const b=beatOf(key),n=b.nar.length+b.lines.reduce((a,o)=>a+o.text.length+o.name.length+2,0);return REP.cancel?250:Math.min(9000,Math.max(2600,1300+n*85));}
+/* 카드는 그 카드를 고르는 장면의 대사를 다 읽은 뒤에(또는 눌러서 넘긴 뒤에) 뒤집힌다. 그래야 대사와 화면이 어긋나지 않는다 */
+const flipOK=k=>RD.log.includes('P'+k)&&!(RD.beat==='P'+k&&performance.now()<LIVE.until);
+function liveBeat(key){if(!RD.on||RD.beat===key||RD.log.includes(key)||LIVE.q.includes(key))return;
+  /* 뒤집힌 카드의 반응(O)은 뒤에 고른 카드의 장면(P)보다 먼저 나온다: 고르고, 뒤집히고, 그다음 카드 순서로 */
+  let at=LIVE.q.length;if(key[0]==='O'){const k=+key.slice(1),i=LIVE.q.findIndex(q=>q==='E'||q[0]==='P'&&+q.slice(1)>k);if(i>=0)at=i;}
+  LIVE.q.splice(at,0,key);livePump();}
 function livePump(){clearTimeout(LIVE.timer);if(!RD.on)return;const now=performance.now();
-  /* 카드를 고르거나 카드가 뒤집히면 그 장면을 바로 띄운다. 앞 장면은 읽던 중이어도 물러나되, 너무 휙 지나가지 않게 0.9초는 보여 준다.
-     뒤따르는 일이 없으면 글 길이만큼(LIVE.until) 머문다 */
-  if(!LIVE.q.length){if(now<LIVE.until)LIVE.timer=setTimeout(livePump,LIVE.until-now+20);else if(RD.st==='pick')pickHint();return;}
-  const hold=(LIVE.shownAt||0)+(LIVE.fast?350:900);if(RD.beat&&now<hold&&now<LIVE.until){LIVE.timer=setTimeout(livePump,hold-now+10);return;}
+  /* 한 장면은 글 길이만큼 다 머문 뒤에 다음 장면에 자리를 내준다. 빨리 넘기려면 화면을 누른다 */
+  if(now<LIVE.until){LIVE.timer=setTimeout(livePump,LIVE.until-now+20);return;}
+  if(!LIVE.q.length){if(RD.st==='pick')pickHint();return;}
+  {const n=LIVE.q[0];if(n[0]==='P'&&+n.slice(1)>1&&!RD.log.includes('O'+(+n.slice(1)-1))){LIVE.timer=setTimeout(livePump,80);return;}}   // 앞 카드가 뒤집혀 반응이 나온 다음에 다음 카드 장면으로
   const key=LIVE.q.shift();RD.beat=key;RD.log.push(key);LIVE.shownAt=now;LIVE.until=now+liveDur(key);paintLive();if(RD.st==='pick')pickHint();
-  LIVE.timer=setTimeout(livePump,LIVE.q.length?(LIVE.fast?360:910):LIVE.until-now+20);}
+  LIVE.timer=setTimeout(livePump,LIVE.until-now+20);}
 function liveReset(){clearTimeout(LIVE.timer);LIVE.q=[];LIVE.until=0;LIVE.shownAt=0;}
 /* 누르면 보던 장면을 넘기고 기다리던 다음 장면을 바로 띄운다 */
 function liveTap(){if(!RD.on||RD.st!=='pick')return false;const now=performance.now();
@@ -1537,7 +1542,7 @@ function recUi(){
   const v=$('recVid'),sh=$('recShot'),note=$('recNote');v.hidden=!REC.type;
   v.disabled=RD.st!=='done'||REC.busy||REP.on;sh.disabled=RD.st!=='done'||SHOT.busy||REP.on;
   if(REC.busy||SHOT.busy||REP.on)return;
-  note.textContent=RD.st==='done'?'동영상은 섞기부터 대사, 결과, 해석 요약, 결과 정리까지 처음부터 다시 재생하며 깔끔하게 담아요. 전부 넣으려면 해석과 추천곡이 나온 뒤에 저장하세요.':'';
+  note.textContent=RD.st==='done'?(RD.ai?'':'해석을 받은 뒤에 저장하면 스크린샷과 동영상에 요약, 대사, 추천곡이 함께 담겨요. ')+'동영상은 섞기부터 대사, 결과, 해석 요약, 결과 정리까지 처음부터 다시 재생하며 깔끔하게 담아요. 전부 넣으려면 해석과 추천곡이 나온 뒤에 저장하세요.':'';
 }
 function setPR(v){if(Math.abs(v-PR)<.01)return;PR=v;renderer.setPixelRatio(v);layout();}
 function recBegin(){
@@ -1699,7 +1704,8 @@ function shotPages(sc,scale,fixed){scale=scale||1;
   if(hasPhotos())rows.push({pics:1,w:fs*5.6,ph:fs*7,gap2:fs*1.4,h:fs*7.6});
   wrapText(mx,n[0]+' × '+n[1],'600 '+Math.round(fs*1.5)+'px '+RFONT,inW).forEach(q=>rows.push({t:q,f:'600 '+Math.round(fs*1.5)+'px '+RFONT,h:fs*2.4,c:1}));
   if(P.question.trim())text('“'+P.question.trim()+'”',f,.8,1);
-  {const sum=aiSum();if(sum.length){lab('요약');sum.forEach(t=>text(t,f));}}
+  {const sum=aiSum();if(sum.length){lab('요약');sum.forEach(t=>text(t,f));}
+   else{lab('뽑은 카드');RD.picks.forEach((k,i)=>{const d=DECK[k.id];text(p[i]+' — '+cardName(k.id)+(k.rev?' (역방향)':' (정방향)'),fb);text(k.rev?d[5]:d[3],sm,.7);text(k.rev?d[6]:d[4],f);rows.push({sp:1,h:fs*.6});});}}   // 해석을 아직 받지 않았으면 카드 기본 풀이를 싣는다
   if(RD.say.length){lab('대사');RD.say.forEach(o=>{text(o.name,fb);text('“'+o.text+'”',f);rows.push({sp:1,h:fs*.5});});}
   if(RD.songs.length){lab('추천곡');RD.songs.forEach(o=>text('♪ '+o.title+' — '+o.artist,f));}
   /* 장 나누기: 넘치면 다음 장으로. 소제목, 지문은 뒤따르는 줄과 떨어지지 않게 함께 넘긴다 */
@@ -1756,7 +1762,7 @@ async function saveBlob(blob,name){
 }
 $('recVid').addEventListener('click',recSaveVid);$('repCancel').addEventListener('click',()=>{if(!REP.on||REP.cancel)return;REP.cancel=true;REC.ending=false;if(REC.endDone)REC.endDone();recAbort();REC.busy=true;LIVE.until=0;livePump();$('repT').textContent='그만두는 중이에요. 결과 화면으로 돌아가요…';});$('recShot').addEventListener('click',saveShot);
 
-window.__rec=()=>REC;window.__mock=fn=>{sample=fn;$('liveOpt').hidden=false;};window.__tap=()=>liveTap();window.__askAi=()=>askAi();window.__liveCv=(W,H)=>liveCanvas(W,H).toDataURL('image/png');window.__split=async()=>shotPages(await grabScene()).map(c=>c.toDataURL('image/jpeg',.8));window.__live=()=>({fast:LIVE.fast,beat:RD.beat,log:RD.log,script:RD.script,plan:RD.plan,shown:!$('live').hidden,busy:liveBusy(),q:LIVE.q.slice(),left:Math.round(LIVE.until-performance.now()),text:$('live').textContent});window.__setAi=t=>{const pa=splitAi(t);RD.ai=pa.body;RD.say=pa.say;paintSay();$('aiOut').textContent=RD.ai;};window.__shot=async()=>shotPages(await grabScene())[0].toDataURL('image/jpeg',.9);window.__pages=()=>recTextPages().map(c=>c.toDataURL('image/jpeg',.85));
+window.__rec=()=>REC;window.__mock=fn=>{sample=fn;$('liveOpt').hidden=false;};window.__tap=()=>liveTap();window.__fl=()=>RD.picks.map(k=>cards[k.card].fl);window.__askAi=()=>askAi();window.__liveCv=(W,H)=>liveCanvas(W,H).toDataURL('image/png');window.__split=async()=>shotPages(await grabScene()).map(c=>c.toDataURL('image/jpeg',.8));window.__live=()=>({fast:LIVE.fast,beat:RD.beat,log:RD.log,script:RD.script,plan:RD.plan,shown:!$('live').hidden,busy:liveBusy(),q:LIVE.q.slice(),left:Math.round(LIVE.until-performance.now()),text:$('live').textContent});window.__setAi=t=>{const pa=splitAi(t);RD.ai=pa.body;RD.say=pa.say;paintSay();$('aiOut').textContent=RD.ai;};window.__shot=async()=>shotPages(await grabScene())[0].toDataURL('image/jpeg',.9);window.__pages=()=>recTextPages().map(c=>c.toDataURL('image/jpeg',.85));
 function bootPeople(hot){
   loadP();
   if(hot&&hot.chars&&hot.chars.length===2){hot.chars.forEach((c,i)=>{P.chars[i].name=String(c.name||'');P.chars[i].bio=String(c.bio||'');if(/^#[0-9a-f]{6}$/i.test(c.color))P.chars[i].color=c.color;});
