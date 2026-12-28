@@ -1549,11 +1549,17 @@ function recBegin(){
   REC.type=recType();
   if(REC.type&&REC.cv.captureStream){try{const mr=new MediaRecorder(REC.cv.captureStream(30),{mimeType:REC.type,videoBitsPerSecond:18e6});
     mr.ondataavailable=e=>{if(e.data.size)REC.chunks.push(e.data);};mr.start(500);REC.mr=mr;}catch(e){REC.type='';}}else REC.type='';
-  REC.t0=REC.lastAct=performance.now();REC.on=true;recUi();
+  REC.t0=REC.lastAct=REC.prevF=performance.now();REC.stall=0;REC.endAt=0;REC.on=true;recUi();
 }
 function recAbort(){setPR(PR0);REC.ending=false;REC.busy=false;if(REC.mr&&REC.mr.state!=='inactive'){REC.mr.onstop=null;try{REC.mr.stop();}catch(e){}}REC.on=false;REC.ready=false;REC.vid=null;REC.seq=[];REC.mr=null;}
+/* 화면이 멈춘 동안(다른 탭이나 창으로 가서 그리기가 쉬는 동안)은 녹화도 쉬고, 돌아오면 그 자리에서 잇는다. 영상에 끊긴 구간이 남지 않게 */
+function recStall(){if(REC.stall||!(REC.on||REC.ending)||!REC.mr)return;REC.stall=REC.prevF||performance.now();if(REC.mr.state==='recording'){try{REC.mr.pause();}catch(e){}}}
+function recUnstall(now){const lost=now-REC.stall;REC.stall=0;LIVE.until+=lost;LIVE.shownAt+=lost;REC.t0+=lost;REC.lastAct=now;if(REC.doneAt)REC.doneAt+=lost;if(REC.endAt)REC.endAt+=lost;
+  if(REC.mr&&REC.mr.state==='paused'&&!REC.paused){try{REC.mr.resume();}catch(e){}}livePump();}
+setInterval(()=>{if((REC.on||REC.ending)&&!REC.stall&&REC.prevF&&performance.now()-REC.prevF>700)recStall();},150);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)recStall();});
 function recFrame(){   // 매 프레임 3D 화면을 그린 직후에 불린다
-  const now=performance.now(),x=REC.cx,W=REC.cv.width,H=REC.cv.height;
+  const now=performance.now(),x=REC.cx,W=REC.cv.width,H=REC.cv.height;if(REC.stall)recUnstall(now);REC.prevF=now;
   if(RD.st==='done'&&!REC.doneAt){REC.doneAt=now;REC.cap=recCaption(W,H);}
   if(now-REC.t0>420000){recAbort();recUi();return;}
   if(REP.on||now-REC.t0<900||RD.sh<1||anim||REC.doneAt||RD.picks.length>=RD.n||liveBusy()||cards.some(c=>c.slot>=0&&(c.r<1||c.fl<1)))REC.lastAct=now;
@@ -1639,7 +1645,8 @@ function recTextPages(){
     let y=py+pad+top;for(const l of pg){if(l.t){x.font=(l.head?'600 ':'')+fs+'px '+RFONT;x.fillText(l.t,px+pad,y+l.h/2);}y+=l.h;}
     return c;});
 }
-function recEndFrame(){   // 동영상 끝에 해석 전문과 마무리 화면을 차례로 붙이는 동안 매 프레임 불린다
+function recEndFrame(){   // 동영상 끝에 해석 요약과 마무리 화면을 차례로 붙이는 동안 매 프레임 불린다
+  if(REC.stall)recUnstall(performance.now());REC.prevF=performance.now();
   const el=performance.now()-REC.endAt,x=REC.cx,S=REC.seq;let t=el,i=0;while(i<S.length-1&&t>=S[i].d){t-=S[i].d;i++;}
   x.globalAlpha=1;x.drawImage(i?S[i-1].c:(REC.last||REC.bg),0,0);x.globalAlpha=Math.min(1,t/600);x.drawImage(S[i].c,0,0);x.globalAlpha=1;
   x.fillStyle='rgba(255,255,255,'+(.002+(Math.floor(el/33)%2)*.002)+')';x.fillRect(0,0,2,2);   // 화면이 멈춰 있어도 녹화 프레임이 계속 나오게
@@ -1648,7 +1655,7 @@ function recEndFrame(){   // 동영상 끝에 해석 전문과 마무리 화면�
 function recFinishVid(){return new Promise(res=>{
   REC.seq=recTextPages().map(c=>({c,d:7000})).concat([{c:recEndCanvas(),d:5000}]);
   REC.endDone=res;REC.mr.onstop=()=>{REC.vid=new Blob(REC.chunks,{type:REC.type.split(';')[0]});res();};
-  REC.endAt=performance.now();REC.ending=true;try{REC.mr.resume();}catch(e){REC.ending=false;res();}});}
+  REC.endAt=REC.prevF=performance.now();REC.stall=0;REC.paused=false;REC.ending=true;try{REC.mr.resume();}catch(e){REC.ending=false;res();}});}
 const recName=ext=>'tarot-'+(names().join('-').replace(/[^0-9A-Za-z가-힣-]+/g,'')||'reading')+'.'+ext;
 const vidKey=()=>[RD.picks.map(k=>k.id+(k.rev?'r':'')).join(','),RD.ai.length,RD.say.length,RD.songs.map(o=>o.title).join(','),P.illust?1:0,names().join()].join('|');
 async function recSaveVid(){
@@ -1662,8 +1669,8 @@ async function recSaveVid(){
    사용자가 망설이거나 헤맨 시간은 들어가지 않고, 장면마다 대사를 읽을 만큼만 머문다 */
 async function recReplay(){
   const picks=RD.picks.map(k=>k.card),sleep=ms=>new Promise(r=>setTimeout(r,ms)),ok=()=>RD.on&&REP.on;
-  const until=async f=>{const t0=performance.now();while(ok()&&!f()&&performance.now()-t0<90000)await sleep(80);};
-  REP.on=true;REP.cancel=false;REC.busy=true;document.body.classList.add('rep');$('rep').hidden=false;$('repT').textContent='동영상을 만들고 있어요. 처음부터 결과까지 다시 재생하며 담는 중이에요…';
+  const until=async f=>{const t0=performance.now();while(ok()&&(REC.stall||!f())&&performance.now()-t0<300000)await sleep(80);};
+  REP.on=true;REP.cancel=false;REC.busy=true;document.body.classList.add('rep');$('rep').hidden=false;$('repT').textContent='동영상을 만들고 있어요. 처음부터 결과까지 다시 재생하며 담는 중이에요… 이 화면을 켜 두세요.';
   setNight(false);cards.forEach(c=>{if(c.face){c.face.dispose();c.face=null;}c.slot=-1;c.sw=false;c.fl=0;c.bk=false;c.f.material.uniforms.map.value=c.tf;c.b.material.uniforms.map.value=c.tb;});
   RD.picks=[];RD.lift=.08;RD.sh=-.3;hov=-1;liveReset();RD.log=[];RD.beat='';setSt('pick');paintLive();
   await until(()=>{RD.sh=-.3;return m<.03;});await sleep(250);   // 밤 화면(깨진 구슬)이 다 걷힌 뒤부터 담는다
@@ -1677,12 +1684,13 @@ async function recReplay(){
   REP.on=false;REC.busy=false;document.body.classList.remove('rep');$('rep').hidden=true;paintLive();recUi();
 }
 /* 스크린샷: 지금 화면(카드와 구슬) 아래에 결과 전체를 길게 이어 붙인 그림 한 장. 해석 전문, 대사, 추천곡과 이유까지 모두 들어간다 */
-function grabScene(){return new Promise(res=>{SHOT.want=res;setTimeout(()=>{if(SHOT.want===res){SHOT.want=null;res(null);}},1500);});}
-function shotGrab(){const k=Math.min(1,1400/canvas.width),c=document.createElement('canvas');c.width=Math.max(2,Math.round(canvas.width*k));c.height=Math.max(2,Math.round(canvas.height*k));
-  c.getContext('2d').drawImage(canvas,0,0,c.width,c.height);const r=SHOT.want;SHOT.want=null;r(c);}
+function grabScene(){return new Promise(res=>{setPR(Math.min(3,Math.max(PR0,2560/Math.max(innerWidth,innerHeight))));   /* 찍는 한 장면만 3D 화면을 촘촘하게 그린다 */
+  SHOT.want=res;setTimeout(()=>{if(SHOT.want===res){SHOT.want=null;setPR(PR0);res(null);}},2500);});}
+function shotGrab(){const k=Math.min(1,2560/Math.max(canvas.width,canvas.height)),c=document.createElement('canvas');c.width=Math.max(2,Math.round(canvas.width*k));c.height=Math.max(2,Math.round(canvas.height*k));
+  c.getContext('2d').drawImage(canvas,0,0,c.width,c.height);const r=SHOT.want;SHOT.want=null;setPR(PR0);r(c);}
 /* 스크린샷: 화면과 같은 비율의 그림 여러 장. 첫 장은 뽑은 카드 장면, 다음 장은 일러스트, 해석 요약(종합), 대사, 그리고 맨 끝에 추천곡(제목과 가수만) */
 function shotPages(sc,scale,fixed){scale=scale||1;
-  const W=Math.max(720,sc?sc.width:1000),H=Math.round(W*(sc?sc.height/sc.width:innerHeight/innerWidth)),ink=THX.ink,mx=document.createElement('canvas').getContext('2d'),n=names(),p=positions();
+  const W=Math.max(sc&&sc.width<sc.height?1200:1600,sc?sc.width:1000),H=Math.round(W*(sc?sc.height/sc.width:innerHeight/innerWidth)),ink=THX.ink,mx=document.createElement('canvas').getContext('2d'),n=names(),p=positions();
   const wide=W>H*1.15,NC=wide?2:1,fs=Math.max(wide?14:16,Math.round(W*(wide?.015:.024)*scale)),pad=Math.round(fs*1.6),mg=Math.round(fs*1.3),PW=Math.round(wide?W-mg*2:Math.min(W-mg*2,fs*46)),inW=Math.floor((PW-pad*(NC+1))/NC),avail=H-mg*2-pad*2,im=P.illust?readyImg('illBox'):null;
   const f=fs+'px '+RFONT,fb='600 '+fs+'px '+RFONT,sm=Math.round(fs*.86)+'px '+RFONT,rows=[];
   const text=(t,font,o,c)=>wrapText(mx,t,font,inW).forEach(q=>rows.push({t:q,f:font,h:fs*1.58,o,c,keep:font===fb||/^italic/.test(font)?2:0}));
