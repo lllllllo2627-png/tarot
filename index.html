@@ -247,7 +247,7 @@ body.rep #sheetS,body.rep .acts{visibility:hidden}
       <li>카드가 다 펼쳐지면 떠 있는 카드를 눌러 골라요. 고른 카드가 모두 뒤집히면 결과가 나와요.</li>
       <li>뽑는 동안 두 사람의 대사와 상황이 아래에 떠요. 빈 곳이나 대사 창을 누르면 다음 대사로 넘어가요.</li>
       <li>결과 창에서 해석, 두 사람의 대사, 추천곡을 받을 수 있어요. 일러스트를 넣으면 저장할 때 함께 나와요.</li>
-      <li><b>동영상 저장</b>은 결과가 나온 뒤 누르면 섞기부터 대사, 결과까지를 처음부터 다시 보여 주면서 깔끔하게 담고, <b>스크린샷 저장</b>은 뽑은 카드 화면 한 장과, 일러스트·해석·추천곡을 담은 그림으로 저장해요.</li>
+      <li><b>동영상 저장</b>은 결과가 나온 뒤 누르면 섞기부터 대사, 결과까지를 처음부터 다시 보여 주면서 깔끔하게 담고, <b>스크린샷 저장</b>은 뽑은 카드 화면 한 장과, 일러스트·해석 요약·추천곡을 담은 그림으로 저장해요.</li>
     </ol>
     <p class="hint">캐릭터 궁합을 재미로 보는 사이트예요. 넣은 프로필과 사진은 이 브라우저에 저장돼요. AI 해석을 받을 때는 이름, 프로필, 서사, 질문 글만 AI에 전달되고 사진은 전달되지 않아요. 해석과 대사, 추천곡은 AI가 쓰기 때문에 매번 다르고 틀린 내용이 섞일 수 있어요.</p>
     <div class="brow"><button type="button" class="go" id="closeH">닫기</button></div>
@@ -1658,7 +1658,7 @@ async function recSaveVid(){
 async function recReplay(){
   const picks=RD.picks.map(k=>k.card),sleep=ms=>new Promise(r=>setTimeout(r,ms)),ok=()=>RD.on&&REP.on;
   const until=async f=>{const t0=performance.now();while(ok()&&!f()&&performance.now()-t0<90000)await sleep(80);};
-  REP.on=true;REP.cancel=false;REC.busy=true;document.body.classList.add('rep');$('rep').hidden=false;$('repT').textContent='동영상을 만들고 있어요. 처음부터 결과까지 다시 보여 주면서 담는 중이에요…';
+  REP.on=true;REP.cancel=false;REC.busy=true;document.body.classList.add('rep');$('rep').hidden=false;$('repT').textContent='동영상을 만들고 있어요. 처음부터 결과까지 다시 재생하며 담는 중이에요…';
   setNight(false);cards.forEach(c=>{if(c.face){c.face.dispose();c.face=null;}c.slot=-1;c.sw=false;c.fl=0;c.bk=false;c.f.material.uniforms.map.value=c.tf;c.b.material.uniforms.map.value=c.tb;});
   RD.picks=[];RD.lift=.08;RD.sh=-.3;hov=-1;liveReset();RD.log=[];RD.beat='';setSt('pick');paintLive();
   await until(()=>{RD.sh=-.3;return m<.03;});await sleep(250);   // 밤 화면(깨진 구슬)이 다 걷힌 뒤부터 담는다
@@ -1667,7 +1667,7 @@ async function recReplay(){
   for(let k=0;k<picks.length&&ok();k++){pickCard(picks[k]);await until(()=>cards[picks[k]].fl>=1);await sleep(250);if(k<picks.length-1)await until(()=>REP.cancel||!liveBusy());}
   await until(()=>RD.st==='done');
   if(ok()&&!REP.cancel&&REC.mr){await until(()=>REC.ready||!REC.on||REP.cancel);
-    if(REC.ready&&!REP.cancel){$('repT').textContent='해석 전문과 결과 정리 화면을 붙이고 있어요…';await recFinishVid();}}
+    if(REC.ready&&!REP.cancel){$('repT').textContent='해석 전문과 결과 정리 화면을 마무리하고 있어요…';await recFinishVid();}}
   if(REP.cancel)recAbort();
   REP.on=false;REC.busy=false;document.body.classList.remove('rep');$('rep').hidden=true;paintLive();recUi();
 }
@@ -1675,21 +1675,23 @@ async function recReplay(){
 function grabScene(){return new Promise(res=>{SHOT.want=res;setTimeout(()=>{if(SHOT.want===res){SHOT.want=null;res(null);}},1500);});}
 function shotGrab(){const k=Math.min(1,1400/canvas.width),c=document.createElement('canvas');c.width=Math.max(2,Math.round(canvas.width*k));c.height=Math.max(2,Math.round(canvas.height*k));
   c.getContext('2d').drawImage(canvas,0,0,c.width,c.height);const r=SHOT.want;SHOT.want=null;r(c);}
-/* 스크린샷: 화면과 같은 비율의 그림 여러 장. 첫 장은 뽑은 카드 장면, 다음 장부터 일러스트, 해석과 대사, 추천곡(제목과 가수만)을 끊기지 않게 나눠 담는다 */
+/* 스크린샷: 화면과 같은 비율의 그림 여러 장. 첫 장은 뽑은 카드 장면, 다음 장은 일러스트, 해석 요약(종합), 대사, 그리고 맨 끝에 추천곡(제목과 가수만) */
 function shotPages(sc,scale,fixed){scale=scale||1;
   const W=Math.max(720,sc?sc.width:1000),H=Math.round(W*(sc?sc.height/sc.width:innerHeight/innerWidth)),ink=THX.ink,mx=document.createElement('canvas').getContext('2d'),n=names(),p=positions();
-  const wide=W>H*1.15,NC=wide?2:1,fs=Math.max(14,Math.round(W*(wide?.015:.019)*scale)),pad=Math.round(fs*1.6),mg=Math.round(fs*1.3),PW=Math.round(wide?W-mg*2:Math.min(W-mg*2,fs*46)),inW=Math.floor((PW-pad*(NC+1))/NC),avail=H-mg*2-pad*2,im=P.illust?readyImg('illBox'):null;
+  const wide=W>H*1.15,NC=wide?2:1,fs=Math.max(wide?14:16,Math.round(W*(wide?.015:.024)*scale)),pad=Math.round(fs*1.6),mg=Math.round(fs*1.3),PW=Math.round(wide?W-mg*2:Math.min(W-mg*2,fs*46)),inW=Math.floor((PW-pad*(NC+1))/NC),avail=H-mg*2-pad*2,im=P.illust?readyImg('illBox'):null;
   const f=fs+'px '+RFONT,fb='600 '+fs+'px '+RFONT,sm=Math.round(fs*.86)+'px '+RFONT,rows=[];
   const text=(t,font,o,c)=>wrapText(mx,t,font,inW).forEach(q=>rows.push({t:q,f:font,h:fs*1.58,o,c,keep:font===fb||/^italic/.test(font)?2:0}));
   const lab=t=>{rows.push({sp:1,h:fs*1.1});rows.push({t,f:'600 '+Math.round(fs*.82)+'px '+RFONT,h:fs*1.9,o:.6,keep:5});rows.push({rule:1,h:fs*.7,keep:4});};
-  if(im){const k=Math.min(inW/im.naturalWidth,(avail-fs*15)/im.naturalHeight);rows.push({img:im,w:Math.round(im.naturalWidth*k),h:Math.round(im.naturalHeight*k)});rows.push({sp:1,h:fs*1.2});}
+  if(im){const k=Math.min(inW/im.naturalWidth,(wide?avail-fs*15:avail*.4)/im.naturalHeight);rows.push({img:im,w:Math.round(im.naturalWidth*k),h:Math.round(im.naturalHeight*k)});rows.push({sp:1,h:fs*1.2});}
   if(hasPhotos())rows.push({pics:1,w:fs*5.6,ph:fs*7,gap2:fs*1.4,h:fs*7.6});
   wrapText(mx,n[0]+' × '+n[1],'600 '+Math.round(fs*1.5)+'px '+RFONT,inW).forEach(q=>rows.push({t:q,f:'600 '+Math.round(fs*1.5)+'px '+RFONT,h:fs*2.4,c:1}));
   if(P.question.trim())text('“'+P.question.trim()+'”',f,.8,1);
-  if(RD.ai){lab('해석');for(const raw of RD.ai.split('\n')){const t=raw.trim();if(!t){rows.push({sp:1,h:fs*.8});continue;}text(t,isHead(t)?fb:f);}}
+  if(RD.ai){   /* 요약본: 해석 전문 대신 맺음말인 「종합」만 싣는다. 종합이 없으면 마지막 문단 */
+    const L=RD.ai.split('\n').map(t=>t.trim()),hi=L.findIndex(t=>/^종합/.test(t)&&isHead(t));let sum=hi>=0?L.slice(hi+1).filter(Boolean):[];
+    if(!sum.length){const ps=RD.ai.split(/\n\s*\n/).map(t=>t.trim()).filter(Boolean);sum=ps.length?ps[ps.length-1].split('\n').map(t=>t.trim()).filter(t=>t&&!isHead(t)):[];}
+    if(sum.length){lab('요약');sum.forEach(t=>text(t,f));}}
   if(RD.say.length){lab('대사');RD.say.forEach(o=>{text(o.name,fb);text('“'+o.text+'”',f);rows.push({sp:1,h:fs*.5});});}
   if(RD.songs.length){lab('추천곡');RD.songs.forEach(o=>text('♪ '+o.title+' — '+o.artist,f));}
-  rows.push({sp:1,h:fs*1.2});rows.push({t:'FATA DUORUM',f:Math.round(fs*.8)+'px "Cinzel","Cormorant Garamond",serif',h:fs*1.6,o:.5,c:1});
   /* 장 나누기: 넘치면 다음 장으로. 소제목, 지문은 뒤따르는 줄과 떨어지지 않게 함께 넘긴다 */
   const pages=[[]];let acc=0;
   rows.forEach((r,i)=>{let need=r.h;if(r.keep){let q=i+1,c=r.keep-1;while(c>0&&rows[q]){need+=rows[q].h;if(!rows[q].sp)c--;q++;}}
