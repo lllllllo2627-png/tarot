@@ -25,7 +25,6 @@ body{background:var(--paper);color:var(--ink);font-family:var(--body);overflow:h
 <body data-mode="day">
 
 <style>
-body[data-mono]{--line:rgba(70,70,70,.28);--lilac:#e4e4e4;--glow:#d8d8d8}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:default}
 #fail{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;line-height:1.7}
 </style>
@@ -449,7 +448,7 @@ void main(){
 }`}));
 bg.frustumCulled=false; bg.renderOrder=-10; scene.add(bg);
 
-const CONST_MAT=new THREE.LineBasicMaterial({color:0xa9b2f4,transparent:true,opacity:.45,depthWrite:false});   // 색은 테마에 맞춰 applyTheme에서 바꾼다
+const CONST_MAT=new THREE.LineBasicMaterial({color:0xa9b2f4,transparent:true,opacity:.4,depthWrite:false});   // 색은 테마에 맞춰 applyTheme에서 바꾼다
 /* 별자리: 선과 마디 별 */
 (function(){
   const r=rng(11),pts=[];
@@ -497,15 +496,15 @@ void main(){float r=length(vUv-.5)*2.;float d=r-.625;
 glow.renderOrder=1;dial.add(glow);
 function circle(r,op,dashed){const a=[];const seg=200;for(let i=0;i<=seg;i++){const t=i/seg*Math.PI*2;a.push(Math.cos(t)*r,Math.sin(t)*r,0);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));
-  const mat=dashed?new THREE.LineDashedMaterial({color:0xe4e4e4,transparent:true,opacity:op,depthWrite:false,dashSize:.02,gapSize:.02})
-                  :new THREE.LineBasicMaterial({color:0xe4e4e4,transparent:true,opacity:op,depthWrite:false});
+  const mat=dashed?new THREE.LineDashedMaterial({color:0xe0a4d0,transparent:true,opacity:op,depthWrite:false,dashSize:.02,gapSize:.02})
+                  :new THREE.LineBasicMaterial({color:0xe0a4d0,transparent:true,opacity:op,depthWrite:false});
   const l=new THREE.Line(g,mat);if(dashed)l.computeLineDistances();l.renderOrder=1;return l;}
 const c1=circle(1,.42),c2=circle(1,.3),c3=circle(1,.22,true),c4=circle(1,.3); dial.add(c1,c2,c3,c4);
 /* 기울어진 궤도 두 개와 그 위를 도는 점 */
 const orbits=[];
 [[1.95,.38,.5,.07],[2.5,.3,-.7,-.045]].forEach(o=>{
   const l=circle(1,.3);l.scale.set(o[0],o[0]*o[1],1);const g=new THREE.Group();g.rotation.z=o[2];g.add(l);
-  const dot=new THREE.Mesh(new THREE.CircleGeometry(.035,16),new THREE.MeshBasicMaterial({color:0xe4e4e4,transparent:true,depthWrite:false}));
+  const dot=new THREE.Mesh(new THREE.CircleGeometry(.035,16),new THREE.MeshBasicMaterial({color:0xec84c4,transparent:true,depthWrite:false}));
   dot.renderOrder=2;g.add(dot);dial.add(g);orbits.push({g,dot,a:o[0],b:o[0]*o[1],sp:o[3]});});
 const ROMAN=['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
 function tickTex(){
@@ -528,7 +527,7 @@ function ringTex(text,px){
   const reps=Math.max(1,Math.floor(2*Math.PI*R/total));const k=2*Math.PI*R/(total*reps);
   for(let r=0;r<reps;r++)for(const [ch,w] of chars){const da=w*k/R;x.save();x.rotate(a+da/2);x.shadowColor='rgba(255,255,255,.7)';x.shadowBlur=px*.6;x.fillText(ch,0,-R);x.restore();a+=da;}
   const t=new THREE.CanvasTexture(cv);t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;}
-const ringMat=op=>new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:op,depthWrite:false});
+const ringMat=op=>new THREE.MeshBasicMaterial({color:0xcf92c0,transparent:true,opacity:op,depthWrite:false});
 const ringIn=new THREE.Mesh(new THREE.PlaneGeometry(1,1),ringMat(.9));
 const ringOut=new THREE.Mesh(new THREE.PlaneGeometry(1,1),ringMat(.5));
 const ringTick=new THREE.Mesh(new THREE.PlaneGeometry(1,1),ringMat(.6));
@@ -658,8 +657,7 @@ void main(){vec3 N=normalize(vN),V=normalize(vV);
   float bl=pow(.5+.5*sin(uTime*.55+vR*47.),14.);
   vec2 pu=R.xy*1.6+vec2(vR*3.1,vR*1.7);
   vec3 pz=max(texture2D(uPr1,pu).rgb-.1,0.)+max(texture2D(uPr2,pu*1.3+.37).rgb-.1,0.);
-  vec3 sp=.5+.5*cos(6.2832*(vR*7.+pu.x*.6+pu.y*.35+uTime*.03)+vec3(0.,2.094,4.188));   /* 면마다 다른 빛깔: 빨강부터 보라까지 고루 */
-  col+=dot(pz,vec3(.45))*sp*bl*.95*uPrOn;
+  col+=pz*bl*.75*uPrOn;
   /* 반짝임: 면마다 다른 박자로 하얗게 번쩍이고, 구슬 전체가 숨 쉬듯 밝아졌다 가라앉는다 */
   float tw=pow(.5+.5*sin(uTime*2.6+vR*61.),18.);
   col+=uShine*(tw*.55+.05+.05*sin(uTime*1.7));
@@ -757,11 +755,7 @@ void main(){vec3 N=normalize(vN),V=normalize(vV);float F=pow(1.-abs(dot(N,V)),2.
   vec3 col=mix(base,(e*1.25+.14)*mix(base,vec3(1.),.5),.4)+F*.3;
   vec3 L1=normalize(vec3(sin(uTime*.55),.55+.3*sin(uTime*.31),cos(uTime*.55)));
   float gl=pow(max(dot(R,L1),0.),60.)*.3;col+=gl;
-  /* 프리즘: 구슬과 같이, 조각마다 다른 때에 다른 빛깔이 잠깐씩 비친다 */
-  float pk=dot(floor(gl_FragCoord.xy/90.),vec2(1.7,2.9));
-  float bl=pow(.5+.5*sin(uTime*.55+dot(N,vec3(31.,17.,23.))+pk),8.);
-  vec3 sp=.5+.5*cos(6.2832*(dot(N,vec3(.9,.6,.4))*1.4+dot(R.xy,vec2(.6,.35))+pk*.13+uTime*.03)+vec3(0.,2.094,4.188));
-  float lb=dot(col,vec3(.333));col=mix(col,vec3(lb),uMonoS)+sp*(F*.22+bl*.6);
+  col+=(.5+.5*cos(6.283*(dot(N,V)*2.+vec3(0.,.33,.67))))*F*.12;
   gl_FragColor=vec4(col,clamp(.8+gl,0.,1.));}`}),SH);
 shards.geometry.computeVertexNormals();
 const shardData=[];(function(){const r=rng(9);for(let i=0;i<SH;i++)shardData.push({x:(r()-.5)*18,y:(r()-.5)*12,z:-3+r()*7.5,
@@ -1233,7 +1227,7 @@ function applyTheme(now){
   TH.uCA.value.set(a);TH.uCB.value.set(b);
   /* 두 색이 모두 무채색이면 짙은 쪽도 보랏빛 없이 순수한 흑백으로 만든다 */
   const gray=[a,b].every(hx=>{const q=h2r(hx);return Math.max(...q)-Math.min(...q)<22;}),DK=gray?'#1c1c1c':'#2b1f3d',DK2=gray?'#141414':'#1d1230';
-  MONO=gray;MONOU.value=gray?1:0;if(gray)document.body.setAttribute('data-mono','');else document.body.removeAttribute('data-mono');   // 흑백일 때는 3D 화면의 남은 색기(분홍빛)를 모두 뺀다
+  MONO=gray;MONOU.value=0;   /* 흑백 테마에서도 3D 화면에 은은한 분홍·보랏빛을 남긴다(색을 빼려면 gray?1:0) */if(gray)document.body.setAttribute('data-mono','');else document.body.removeAttribute('data-mono');   // 흑백일 때는 3D 화면의 남은 색기(분홍빛)를 모두 뺀다
   THX.aD=mixHex(a,DK,.42);THX.bD=mixHex(b,DK,.42);THX.ink=mixHex(mid,DK,.62);
   const sh=h2r(mixHex(mid,DK,.3));THX.sh='rgba('+sh.join(',')+',.5)';
   const ra=(hex,t,al)=>'rgba('+h2r(mixHex(hex,'#ffffff',t)).join(',')+','+al+')';
@@ -1241,7 +1235,7 @@ function applyTheme(now){
   /* 배경이 어두운 색이면 화면 글자는 밝게, 밝은 색이면 짙게 */
   const bg=h2r(mixHex(mid,'#ffffff',.3)),lum=(.2126*bg[0]+.7152*bg[1]+.0722*bg[2])/255,dark=lum<.5;
   const ink=dark?mixHex(mid,'#ffffff',.88):mixHex(mid,DK2,.72),mist=dark?mixHex(mid,'#000000',.55):mixHex(mid,'#ffffff',.8);
-  CONST_MAT.color.set(dark?mixHex(mid,'#ffffff',.55):mixHex(mid,DK,.3));   // 별자리 선: 두 색의 중간빛, 배경과 구분되게
+  CONST_MAT.color.set(gray?'#a9b2f4':dark?mixHex(mid,'#ffffff',.55):mixHex(mid,DK,.3));   // 별자리 선: 두 색의 중간빛, 배경과 구분되게
   const chip=h2r(dark?mixHex(mid,'#000000',.5):mixHex(mid,'#ffffff',.86)),pan=h2r(mixHex(mid,'#ffffff',.9));
   const r=document.documentElement.style;r.setProperty('--a',a);r.setProperty('--b',b);r.setProperty('--a-deep',THX.aD);r.setProperty('--b-deep',THX.bD);
   r.setProperty('--ink',ink);r.setProperty('--ink-d',THX.ink);r.setProperty('--mist',mist);r.setProperty('--paper',mixHex(mid,'#ffffff',.5));
@@ -1256,7 +1250,7 @@ function redrawCards(){
 function drawBack(){   // 카드 뒷면: 두 테마색 그라데이션 위에 흰 마법진과 틀
   const cv=document.createElement('canvas');cv.width=Math.round((CW+PAD*2)*SC);cv.height=Math.round((CH+PAD*2)*SC);const x=cv.getContext('2d');
   x.imageSmoothingQuality='high';x.scale(SC,SC);x.translate(PAD,PAD);
-  x.save();x.shadowBlur=26*SC;x.shadowColor='rgba(40,40,46,.5)';const g=x.createLinearGradient(0,0,CW,CH);g.addColorStop(0,THX.aD);g.addColorStop(1,THX.bD);
+  x.save();x.shadowBlur=26*SC;x.shadowColor='rgba(60,40,90,.5)';const g=x.createLinearGradient(0,0,CW,CH);g.addColorStop(0,THX.aD);g.addColorStop(1,THX.bD);
   rr(x,1,1,CW-2,CH-2,29);x.fillStyle=g;x.fill();x.restore();
   const white=img=>{const t=document.createElement('canvas');t.width=img.naturalWidth||img.width;t.height=img.naturalHeight||img.height;const y=t.getContext('2d');y.drawImage(img,0,0);y.globalCompositeOperation='source-in';y.fillStyle='#fff';y.fillRect(0,0,t.width,t.height);return t;};
   const mi=magicU.map.value&&magicU.map.value.image;
@@ -1610,7 +1604,7 @@ function recEndCanvas(){
     th=rows.reduce((a,r)=>a+r.h,0);total=Math.round(im&&land?Math.max(th,ih)+pad*2:th+pad*2+(im?ih+pad:0));
     if(total<=H*.93||fs<=9)break;fs-=1;}
   const CWd=im&&land?iw+TW+pad*3:TW+pad*2,cx0=Math.round((W-CWd)/2),py=Math.round((H-total)/2),tx=im&&land?cx0+pad*2+iw:cx0+pad,tc=tx+TW/2;
-  x.save();x.shadowColor='rgba(30,30,34,.25)';x.shadowBlur=fs*2;x.fillStyle='rgba(255,255,255,.9)';rr(x,cx0,py,CWd,total,fs*1.2);x.fill();x.restore();
+  x.save();x.shadowColor='rgba(40,20,60,.25)';x.shadowBlur=fs*2;x.fillStyle='rgba(255,255,255,.9)';rr(x,cx0,py,CWd,total,fs*1.2);x.fill();x.restore();
   if(im){const ix=land?cx0+pad:Math.round(cx0+(CWd-iw)/2),iy=land?Math.round(py+(total-ih)/2):py+pad;
     x.save();rr(x,ix,iy,iw,ih,fs*.7);x.clip();x.imageSmoothingQuality='high';x.drawImage(im,ix,iy,iw,ih);x.restore();
     x.save();rr(x,ix,iy,iw,ih,fs*.7);x.strokeStyle=ink;x.globalAlpha=.25;x.lineWidth=1;x.stroke();x.restore();}
@@ -1644,7 +1638,7 @@ function recTextPages(){
     x.drawImage(REC.bg,0,0);x.fillStyle='rgba(255,255,255,.3)';x.fillRect(0,0,W,H);
     while(pg.length&&pg[pg.length-1].gap)pg.pop();
     const th=pg.reduce((a,l)=>a+l.h,0),PH=th+pad*2+top,px=Math.round((W-PW)/2),py=Math.round((H-PH)/2);
-    x.save();x.shadowColor='rgba(30,30,34,.25)';x.shadowBlur=fs*2;x.fillStyle='rgba(255,255,255,.92)';rr(x,px,py,PW,PH,fs*1.2);x.fill();x.restore();
+    x.save();x.shadowColor='rgba(40,20,60,.25)';x.shadowBlur=fs*2;x.fillStyle='rgba(255,255,255,.92)';rr(x,px,py,PW,PH,fs*1.2);x.fill();x.restore();
     x.fillStyle=ink;x.textBaseline='middle';x.textAlign='center';x.globalAlpha=.6;x.font='600 '+Math.round(fs*.8)+'px '+RFONT;x.fillText(names().join(' × ')+(all.length>1?'   '+(k+1)+' / '+all.length:''),W/2,py+pad+fs*.5,inW);
     x.globalAlpha=.3;x.fillRect(px+pad,py+pad+fs*1.7,inW,1);x.globalAlpha=1;x.textAlign='left';
     let y=py+pad+top;for(const l of pg){if(l.t){x.font=(l.head?'600 ':'')+fs+'px '+RFONT;x.fillText(l.t,px+pad,y+l.h/2);}y+=l.h;}
@@ -1723,7 +1717,7 @@ function shotPages(sc,scale,fixed){scale=scale||1;
   list.forEach((grp,pi)=>{
     const c=mk(),x=c.getContext('2d');back(x);x.fillStyle='rgba(255,255,255,.42)';x.fillRect(0,0,W,H);
     const PWp=grp.length<NC?inW+pad*2:PW,PH=Math.round(Math.max(...grp.map(pg=>pg.reduce((a,r)=>a+r.h,0)))+pad*2),px=Math.round((W-PWp)/2),py=Math.round((H-PH)/2);
-    x.save();x.shadowColor='rgba(30,30,34,.22)';x.shadowBlur=fs*1.6;x.fillStyle='rgba(255,255,255,.93)';rr(x,px,py,PWp,PH,fs*1.2);x.fill();x.restore();
+    x.save();x.shadowColor='rgba(40,20,60,.22)';x.shadowBlur=fs*1.6;x.fillStyle='rgba(255,255,255,.93)';rr(x,px,py,PWp,PH,fs*1.2);x.fill();x.restore();
     grp.forEach((pg,ci)=>{const cx0=px+pad+ci*(inW+pad),cm=cx0+inW/2;let y=py+pad;x.textBaseline='middle';
     if(ci){x.fillStyle=ink;x.globalAlpha=.12;x.fillRect(cx0-pad/2,py+pad,1,PH-pad*2);x.globalAlpha=1;}
     for(const r of pg){
