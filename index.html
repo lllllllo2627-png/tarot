@@ -1235,6 +1235,7 @@ function applyTheme(now){
   /* 배경이 어두운 색이면 화면 글자는 밝게, 밝은 색이면 짙게 */
   const bg=h2r(mixHex(mid,'#ffffff',.3)),lum=(.2126*bg[0]+.7152*bg[1]+.0722*bg[2])/255,dark=lum<.5;
   const ink=dark?mixHex(mid,'#ffffff',.88):mixHex(mid,DK2,.72),mist=dark?mixHex(mid,'#000000',.55):mixHex(mid,'#ffffff',.8);
+  if(typeof ringOut!=='undefined')ringOut.material.color.set(gray?'#cf92c0':dark?mixHex(mid,'#ffffff',.5):mixHex(mid,'#ffffff',.2));   // 마법진 글자: 테마 색을 따라간다(흑백 테마는 원래의 분홍)
   CONST_MAT.color.set(gray?'#a9b2f4':dark?mixHex(mid,'#ffffff',.55):mixHex(mid,DK,.3));   // 별자리 선: 두 색의 중간빛, 배경과 구분되게
   const chip=h2r(dark?mixHex(mid,'#000000',.5):mixHex(mid,'#ffffff',.86)),pan=h2r(mixHex(mid,'#ffffff',.9));
   const r=document.documentElement.style;r.setProperty('--a',a);r.setProperty('--b',b);r.setProperty('--a-deep',THX.aD);r.setProperty('--b-deep',THX.bD);
@@ -1756,7 +1757,7 @@ async function saveBlob(blob,name){
 }
 $('recVid').addEventListener('click',recSaveVid);$('repCancel').addEventListener('click',()=>{if(!REP.on||REP.cancel)return;REP.cancel=true;REC.ending=false;if(REC.endDone)REC.endDone();recAbort();REC.busy=true;LIVE.until=0;livePump();$('repT').textContent='그만두는 중이에요. 결과 화면으로 돌아가요…';});$('recShot').addEventListener('click',saveShot);
 
-window.__rec=()=>REC;window.__mock=fn=>{sample=fn;$('liveOpt').hidden=false;};window.__tap=()=>liveTap();window.__fl=()=>RD.picks.map(k=>cards[k.card].fl);window.__askAi=()=>askAi();window.__liveCv=(W,H)=>liveCanvas(W,H).toDataURL('image/png');window.__split=async()=>shotPages(await grabScene()).map(c=>c.toDataURL('image/jpeg',.8));window.__live=()=>({fast:LIVE.fast,beat:RD.beat,log:RD.log,script:RD.script,plan:RD.plan,shown:!$('live').hidden,busy:liveBusy(),q:LIVE.q.slice(),left:Math.round(LIVE.until-performance.now()),text:$('live').textContent});window.__setAi=t=>{const pa=splitAi(t);RD.ai=pa.body;RD.say=pa.say;paintSay();$('aiOut').textContent=RD.ai;};window.__shot=async()=>shotPages(await grabScene())[0].toDataURL('image/jpeg',.9);window.__pages=()=>recTextPages().map(c=>c.toDataURL('image/jpeg',.85));
+window.__rec=()=>REC;window.__mock=fn=>{sample=fn;$('liveOpt').hidden=false;};window.__tap=()=>liveTap();window.__ringCol=()=>'#'+ringOut.material.color.getHexString();window.__fl=()=>RD.picks.map(k=>cards[k.card].fl);window.__askAi=()=>askAi();window.__liveCv=(W,H)=>liveCanvas(W,H).toDataURL('image/png');window.__split=async()=>shotPages(await grabScene()).map(c=>c.toDataURL('image/jpeg',.8));window.__live=()=>({fast:LIVE.fast,beat:RD.beat,log:RD.log,script:RD.script,plan:RD.plan,shown:!$('live').hidden,busy:liveBusy(),q:LIVE.q.slice(),left:Math.round(LIVE.until-performance.now()),text:$('live').textContent});window.__setAi=t=>{const pa=splitAi(t);RD.ai=pa.body;RD.say=pa.say;paintSay();$('aiOut').textContent=RD.ai;};window.__shot=async()=>shotPages(await grabScene())[0].toDataURL('image/jpeg',.9);window.__pages=()=>recTextPages().map(c=>c.toDataURL('image/jpeg',.85));
 function bootPeople(hot){
   loadP();
   if(hot&&hot.chars&&hot.chars.length===2){hot.chars.forEach((c,i)=>{P.chars[i].name=String(c.name||'');P.chars[i].bio=String(c.bio||'');if(/^#[0-9a-f]{6}$/i.test(c.color))P.chars[i].color=c.color;});
