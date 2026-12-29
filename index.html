@@ -1235,7 +1235,7 @@ function applyTheme(now){
   /* 배경이 어두운 색이면 화면 글자는 밝게, 밝은 색이면 짙게 */
   const bg=h2r(mixHex(mid,'#ffffff',.3)),lum=(.2126*bg[0]+.7152*bg[1]+.0722*bg[2])/255,dark=lum<.5;
   const ink=dark?mixHex(mid,'#ffffff',.88):mixHex(mid,DK2,.72),mist=dark?mixHex(mid,'#000000',.55):mixHex(mid,'#ffffff',.8);
-  if(typeof ringOut!=='undefined')ringOut.material.color.set(gray?'#cf92c0':dark?mixHex(mid,'#ffffff',.5):mixHex(mid,'#ffffff',.2));   // 마법진 글자: 테마 색을 따라간다(흑백 테마는 원래의 분홍)
+  if(typeof ringOut!=='undefined')ringOut.material.color.set(dark?mixHex(mid,'#ffffff',.5):mixHex(mid,'#ffffff',.2));   // 마법진 글자: 흑백을 포함해 어느 테마든 두 색의 중간빛을 따라간다
   CONST_MAT.color.set(gray?'#a9b2f4':dark?mixHex(mid,'#ffffff',.55):mixHex(mid,DK,.3));   // 별자리 선: 두 색의 중간빛, 배경과 구분되게
   const chip=h2r(dark?mixHex(mid,'#000000',.5):mixHex(mid,'#ffffff',.86)),pan=h2r(mixHex(mid,'#ffffff',.9));
   const r=document.documentElement.style;r.setProperty('--a',a);r.setProperty('--b',b);r.setProperty('--a-deep',THX.aD);r.setProperty('--b-deep',THX.bD);
